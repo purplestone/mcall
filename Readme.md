@@ -29,12 +29,13 @@ task(() => {
 
 ## Function Call Control Description  
 
-    Executes the last passed function  
+    Executes the last passed function or concurrent.
 
 | Type      | Description                          |  
 |-----------|-------------------------------------|  
 | `delay`  | Debounce by time, default 300ms delay |  
 | `num`    | Debounce by count, default executes after 1000ms |  
+| `batch` | Concurrent debouncing with limited parallelism |
 | `gap`    | Throttle, default executes every 200ms |  
 | `wait`   | Custom, executes when `.exec()` is called |  
 
@@ -64,6 +65,22 @@ task(() => console.log('Third call'));
 // Manually trigger execution  
 task.exec();  
 ```  
+
+### Concurrent limitation
+
+```javascript
+// Create a parallel queue to maintain a fixed number of concurrent tasks.
+const task = Mcall({
+    batch: 2
+});
+
+
+task(() => new Promise(resolve=>setTimeout(() => resolve(console.log('Task 1')), 1000)));
+task(() => new Promise(resolve=>setTimeout(() => resolve(console.log('Task 2')), 1000)));
+task(() => new Promise(resolve=>setTimeout(() => resolve(console.log('Task 3')), 1000)));
+
+
+```
 
 ### Throttle Mode  
 
@@ -111,11 +128,12 @@ const task = new Mcall(opt: McallOpt);
 
 ```javascript  
 type McallOpt = {  
-    type?: 'delay' | 'num' | 'gap' | 'wait';  
+    type?: 'delay' | 'num' | 'gap' | 'wait' | 'batch';  
     delay?: number;  // Delay time (ms)  
+    batch?: number;  // Number of concurrent tasks
     num?: number;    // Accumulated count  
     gap?: number;    // Throttle interval (ms)  
-    exec?: Function; // Execution function callback  
+    onExec?: Function; // Execution function callback  
 }  
 ```  
 

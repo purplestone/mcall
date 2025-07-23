@@ -28,12 +28,13 @@ task(() => {
 
 ## 函数调用控制说明
 
-    执行最后一个传入的函数
+    执行最后一个传入的函数或并行
 
 | 类型      | 描述                          |
 |-----------|-------------------------------|
 | `delay`  | 防抖，按时间，默认300毫秒后执行      |
 | `num`   | 防抖，按次数，默认1000毫秒后执行            |
+| `batch` | 并行防抖，限制并行数            |
 | `gap` | 节流，默认每200毫秒执行          |
 | `wait` | 自定义，调用 .exec() 执行            |
 
@@ -65,6 +66,23 @@ task(() => console.log('第三次调用'));
 // 手动触发执行
 task.exec();
 ```
+
+### 并行限制
+
+```javascript
+// 创建一个并行队列，保持固定的任务并行数量
+const task = Mcall({
+    batch: 2
+});
+
+
+task(() => new Promise(resolve=>setTimeout(() => resolve(console.log('第一次调用')), 1000)));
+task(() => new Promise(resolve=>setTimeout(() => resolve(console.log('第二次调用')), 1000)));
+task(() => new Promise(resolve=>setTimeout(() => resolve(console.log('第三次调用')), 1000)));
+
+
+```
+
 
 ### 节流模式
 
@@ -112,11 +130,13 @@ const task = new Mcall(opt:McallOpt);
 
 ```javascript
 type McallOpt = {
-    type?: 'delay' | 'num' | 'gap' | 'wait';
+    type?: 'delay' | 'num' | 'gap' | 'wait' | 'batch';
     delay?: number;  // 延迟时间（毫秒）
+    batch?: number;  // 并行数
     num?: number;    // 累积次数
     gap?: number;    // 节流间隔（毫秒）
-    exec?: Function; // 执行函数回调
+    onExec?: Function; // 执行函数回调
+    onRun?: Function; // 添加队列回调
 }
 ```
 - `task(fn: Function)`: 添加执行函数 (同：task.run())

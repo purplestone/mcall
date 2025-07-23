@@ -14,38 +14,39 @@ interface McallFunc {
     on: (evtName: EvtName, cb: Function) => void;
 }
 type McallOpt = {
-    type: 'delay' | 'num' | 'gap' | 'wait';
-    delay?: number;
-    num?: number;
-    gap?: number;
-    exec?: Function;
-} | {
-    type: 'delay';
+    type?: 'delay';
     delay?: never;
-    exec?: Function;
+    onExec?: Function;
+    onRun?: Function;
 } | {
     type?: 'num';
     num: number;
     delay?: number | null;
-    exec?: Function;
+    onExec?: Function;
+    onRun?: Function;
 } | {
-    type: 'num';
-    num: number;
-    delay?: number | null;
-    exec?: Function;
+    type?: 'batch';
+    batch: number;
+    list?: Function[];
+    onExec?: Function;
+    onRun?: Function;
 } | {
     type: 'gap';
     gap?: number;
-    exec?: Function;
+    onExec?: Function;
+    onRun?: Function;
 } | {
     type: 'wait';
-    exec?: Function;
+    onExec?: Function;
+    onRun?: Function;
 } | {
     type?: 'delay';
     delay: number;
-    exec?: Function;
+    onExec?: Function;
+    onRun?: Function;
 } | {
     type?: 'gap';
     gap: number;
-    exec?: Function;
+    onExec?: Function;
+    onRun?: Function;
 };

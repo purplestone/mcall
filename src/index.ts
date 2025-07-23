@@ -3,41 +3,77 @@ interface McallClass {
 	(opt?:McallOpt):McallFunc;
     new (opt?:McallOpt):McallFunc;
 }
- 
+
+type WaitingQueue = [
+    Function,
+    any
+]
+
 // @ts-ignore
 const Mcall:McallClass = function (opt:McallOpt) {
 	opt = opt || {};
+	let numCall = 0;
 	if (!opt.type) {
-		// @ts-ignore
-		if (opt.num) {
+		if ('num' in opt) {
 			opt.type = 'num';
-		// @ts-ignore
-		}else if (opt.delay) {
+		}else if ('delay' in opt) {
 			opt.type = 'delay';
-		// @ts-ignore
-		}else if (opt.gap) {
+		}else if ('gap' in opt) {
 			opt.type = 'gap';
+		}else if ('batch' in opt) {
+			opt.type = 'batch';
+            if ('list' in opt) {
+                numCall = (opt.list as []).length;
+            }
 		}
 	} 
 	opt.type = opt.type || 'delay';
 	if (opt.type == 'num') {
 		if (!opt.num) {
-			throw new Error('opt.num not is null!');
+			throw new Error('opt.num not be null!');
 		}
 	}
 
-	let iTimeout:number;
+	let iTimeout:any;
 	let iInterval:any;
 	let execFun:Function|undefined;
-	let numCall = 0;
-	let execEvtCall = [opt.exec].filter(Boolean);
-	let execEvtRun:Function[] = [];
+	let execEvtCall:Function[] = [opt.onExec as Function].filter(Boolean);
+	let execEvtRun:Function[] = [opt.onRun as Function].filter(Boolean);
 
+    let waitingQueue:Function[] = [];
+
+    let activeCount = 0;
 
 
 	const __fun:McallFunc = function (fn:Function) {
 		__fun.run(fn);
 	};
+    
+    const __batchNext = function() {
+        if (opt.type == 'batch' && activeCount < opt.batch && waitingQueue.length > 0) {
+            const task = waitingQueue.shift();
+            if (task) {
+                activeCount++;
+                
+                Promise.resolve(task())
+                    .then((oRetrun) => {
+                        execEvtCall.forEach((cb:any) => {
+                            cb && cb(oRetrun, numCall);
+                        });
+                        activeCount--;
+                        __batchNext();
+                    });
+            }
+
+            __batchNext();
+        }
+    };
+
+    if ('list' in opt && opt.list instanceof Array) {
+        waitingQueue = [...opt.list];
+        __batchNext();
+    }
+
 	__fun.clear = function () {
 		execFun = undefined;
 	};
@@ -45,11 +81,16 @@ const Mcall:McallClass = function (opt:McallOpt) {
 		__fun.clear();
 		execEvtCall = [];
 		execEvtRun = [];
+		waitingQueue = [];
 		clearTimeout(iTimeout);
 		clearInterval(iInterval);
 	};
 	__fun.exec = function () {
+        if (iTimeout) {
+			clearTimeout(iTimeout);
+        }
         let oRetrun:any;
+
 		try {
             if (execFun) {
                 oRetrun = execFun();
@@ -59,13 +100,15 @@ const Mcall:McallClass = function (opt:McallOpt) {
 		}
 		execFun = undefined;
 		execEvtCall.forEach((cb:any) => {
-			cb && cb(oRetrun, numCall);
+			cb && cb(oRetrun);
 		});
 	};
-	__fun.run = function (fn:Function) {
+	__fun.run = function (fn:Function, arg?:any) {
         numCall++;
 
-		if (opt.type == 'delay' || opt.type == 'num') {
+        if (opt.type == 'batch') {
+            waitingQueue.push(fn);
+        }else if (opt.type == 'delay' || opt.type == 'num') {
 			execFun = fn;
 			let execDelay = true;
 			if (opt.type == 'num') {
@@ -78,14 +121,23 @@ const Mcall:McallClass = function (opt:McallOpt) {
 				if (opt.delay == Infinity || !opt.delay) {
 					execDelay = false;
 				}
+                if (execDelay) {
+                    clearTimeout(iTimeout);
+
+                    iTimeout = setTimeout(()=>{
+                        __fun.exec();
+                    }, opt.delay);
+                }
 			}else{
 				opt.delay = opt.delay || 300;
+                if (!iTimeout) {
+                    iTimeout = setTimeout(()=>{
+                        iTimeout = null
+                        __fun.exec();
+                    }, opt.delay);
+                }
 			}
 
-			if (execDelay) {
-				clearTimeout(iTimeout);
-				iTimeout = setTimeout(__fun.exec, opt.delay);
-			}
 		}else if (opt.type == 'gap') {
 			opt.gap = opt.gap || 200;
 			if (!iInterval) {
@@ -97,10 +149,12 @@ const Mcall:McallClass = function (opt:McallOpt) {
 		}
 
 		execEvtRun.forEach(cb=>{
-			cb(numCall);
+			cb(numCall, arg);
 		});
         if (opt.type == 'gap' && numCall == 1) {
             __fun.exec();
+        }else if (opt.type == 'batch') {
+            __batchNext();
         }
 	};
 	__fun.on = function (evtName:EvtName, cb:Function) {
@@ -127,38 +181,39 @@ interface McallFunc {
 
 
 type McallOpt = {
-	type: 'delay' | 'num' | 'gap' | 'wait';
-	delay?: number;
-	num?: number;
-	gap?: number;
-	exec?: Function;
-} | {
-	type: 'delay';
+	type?: 'delay';
 	delay?: never;
-	exec?: Function;
+	onExec?: Function;
+	onRun?: Function;
 } | {
 	type?: 'num';
 	num: number;
 	delay?: number | null;
-	exec?: Function;
+	onExec?: Function;
+	onRun?: Function;
 } | {
-	type: 'num';
-	num: number;
-	delay?: number | null;
-	exec?: Function;
+	type?: 'batch';
+	batch: number;
+	list?: Function[];
+	onExec?: Function;
+	onRun?: Function;
 } | {
 	type: 'gap';
 	gap?: number;
-	exec?: Function;
+	onExec?: Function;
+	onRun?: Function;
 } | {
 	type: 'wait';
-	exec?: Function;
+	onExec?: Function;
+	onRun?: Function;
 } | {
 	type?: 'delay';
 	delay: number;
-	exec?: Function;
+	onExec?: Function;
+	onRun?: Function;
 } | {
 	type?: 'gap';
 	gap: number;
-	exec?: Function;
+	onExec?: Function;
+	onRun?: Function;
 }
