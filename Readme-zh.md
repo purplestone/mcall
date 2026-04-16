@@ -23,6 +23,8 @@ task(() => {
 task(() => {
     console.log('执行任务2');
 });
+
+// log : 执行任务2
 ```
 
 
@@ -135,8 +137,9 @@ type McallOpt = {
     batch?: number;  // 并行数
     num?: number;    // 累积次数
     gap?: number;    // 节流间隔（毫秒）
-    onExec?: Function; // 执行函数回调
-    onRun?: Function; // 添加队列回调
+    onExec?: Function; // 执行函数事件回调
+    onRun?: Function; // 添加队列事件回调
+    onEnd?: Function; // 并行队列完成事件回调
 }
 ```
 - `task(fn: Function)`: 添加执行函数 (同：task.run())
@@ -149,10 +152,10 @@ type McallOpt = {
 
 ## 注意事项
 
-- 默认模式为防抖模式（延迟300毫秒）
-- 在节流模式('gap')下，首次调用会立即执行
+- 默认模式为防抖模式，有调用后（延迟300毫秒）计时结束执行最后一个调用
+- 在节流模式('gap')下，首次调用会立即执行,计时结束再执行最后一个（如果有第二次以上）调用
 - 使用 `wait` 模式时，需要手动调用 `exec()` 触发执行
-- 按次数('num')防抖模式下，默认 1000 毫秒后会执行，可设置 `delay` 为0或Infinity为取消延迟执行，必须手动 exec()
+- 按次数('num')防抖模式下，默认 1000 毫秒后会执行，可设置 `delay` 为0或Infinity为取消延迟执行，未达成数量必须手动 exec()
 - 可以通过 `close()` 方法销毁实例，取消事件和计时器
 
 ## 许可证

@@ -1,6 +1,6 @@
 {
   "name": "mcall",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "A lightweight function call management tool for debounce, throttle, and custom call control of function execution.  ",
   "scripts": {
     "build": "tsc",
@@ -20,7 +20,7 @@
   "homepage": "https://github.com/purplestone/mcall",
   "repository": {
     "type": "git",
-    "url": "https://github.com/purplestone/mcall.git"
+    "url": "git+https://github.com/purplestone/mcall.git"
   },
   "author": "",
   "license": "MIT",

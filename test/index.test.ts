@@ -25,7 +25,6 @@ main().then(()=>{
     console.log('end!');
 });
 
-
 function baseDebounce() {
     return new Promise(resolve=>{// 防抖(Debounce) 测试
         //@ts-ignore
@@ -202,8 +201,7 @@ function longDebounce() {
         });
 
         const checkOrder:number[] = [];
-        (global as any).iStart = +new Date();
-        
+
         task(()=>{
             checkOrder.push(1);
         });
@@ -353,31 +351,31 @@ function custom() {
             checkOrder.push('task call 1');
         });
         task(()=>{
-            checkOrder.push('task call 1');
+            checkOrder.push('task call 2');
         });
         task(()=>{
-            checkOrder.push('task call 1');
+            checkOrder.push('task call 3');
         });
         task(()=>{
-            checkOrder.push('task call 1');
+            checkOrder.push('task call 4');
         });
         task(()=>{
-            checkOrder.push('task call 1');
+            checkOrder.push('task call 5');
         });
         task(()=>{
-            checkOrder.push('task call 1');
+            checkOrder.push('task call 6');
         });
         setTimeout(() => {
             task(()=>{
-                checkOrder.push('task call 2');
+                checkOrder.push('task call 7');
             });
         }, 440);
 
         setTimeout(()=>{
             task.exec();
-            assert.deepStrictEqual(checkOrder, ['task call 2']);
+            assert.deepStrictEqual(checkOrder, ['task call 7']);
             resolve(true);
-        }, 1100);
+        }, 600);
     }).then(()=>{
         console.log('wait test ok!');
     });
@@ -400,37 +398,33 @@ function throttle() {
             checkOrder.push('task call 1');
         });
         task(()=>{
-            checkOrder.push('task call 1');
+            checkOrder.push('task call 2');
         });
         task(()=>{
-            checkOrder.push('task call 1');
+            checkOrder.push('task call 3');
         });
         task(()=>{
-            checkOrder.push('task call 1');
+            checkOrder.push('task call 4');
         });
         task(()=>{
-            checkOrder.push('task call 1');
+            checkOrder.push('task call 5');
         });
         setTimeout(() => {
             task(()=>{
-                checkOrder.push('task call 2');
+                checkOrder.push('task call 6');
             });
             task(()=>{
-                checkOrder.push('task call 2');
+                checkOrder.push('task call 7');
             });
             task(()=>{
-                checkOrder.push('task call 2');
+                checkOrder.push('task call 8');
             });
         }, 440);
 
         setTimeout(()=>{
-            task.exec();
-            assert.deepStrictEqual(checkOrder, ['task call 0', 'task call 1', 'task call 2']);
+            assert.deepStrictEqual(checkOrder, ['task call 0', 'task call 5', 'task call 6', 'task call 8']);
             resolve(true);
-            setTimeout(()=>{
-                task.close();
-            }, 200);
-        }, 600);
+        }, 900);
     }).then(()=>{
         console.log('gap test ok!');
     });
@@ -467,6 +461,9 @@ function batch() {
             onRun: function(o:any, arg:any){
                 runOrder.push([o, arg]);
             },
+            onEnd: function(){
+                execOrder.push('end');
+            }
         });
 
         setTimeout(() => {
@@ -474,7 +471,7 @@ function batch() {
         }, 900);
         setTimeout(() => {
             assert.deepStrictEqual(checkOrder, [1,3]);
-        }, 1800);
+        }, 1900);
         setTimeout(() => {
             assert.deepStrictEqual(checkOrder, [1,3,2]);
         }, 2900);
@@ -494,7 +491,7 @@ function batch() {
             assert.deepStrictEqual(checkOrder, [1,3,2,4,6]);
         }, 6600);
         setTimeout(() => {
-            assert.deepStrictEqual(execOrder, [1,3,2,4,6,5,7]);
+            assert.deepStrictEqual(execOrder, [1,3,2,4,'end',6,5,7,'end']);
         }, 7600);
 
     }).then(()=>{

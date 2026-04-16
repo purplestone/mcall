@@ -25,6 +25,8 @@ task(() => {
 task(() => {  
     console.log('Execute task 2');  
 });  
+
+// log : Execute task 2
 ```  
 
 ## Function Call Control Description  
@@ -133,7 +135,9 @@ type McallOpt = {
     batch?: number;  // Number of concurrent tasks
     num?: number;    // Accumulated count  
     gap?: number;    // Throttle interval (ms)  
-    onExec?: Function; // Execution function callback  
+    onExec?: Function; // Execution event function callback  
+    onRun?: Function; // Add execution event function callback  
+    onEnd?: Function; // concurrent tasks end event function callback  
 }  
 ```  
 

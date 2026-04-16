@@ -1,6 +1,5 @@
 "use strict";
-Object.defineProperty(exports, "__esModule", { value: true });
-// @ts-ignore
+Object.defineProperty(exports,'__esModule',{value:true});
 const Mcall = function (opt) {
     opt = opt || {};
     let numCall = 0;
@@ -28,17 +27,20 @@ const Mcall = function (opt) {
         }
     }
     let iTimeout;
-    let iInterval;
     let execFun;
     let execEvtCall = [opt.onExec].filter(Boolean);
     let execEvtRun = [opt.onRun].filter(Boolean);
+    let execEvtEnd = [];
+    if (opt.type == 'batch' && opt.onEnd) {
+        execEvtEnd = [opt.onEnd].filter(Boolean);
+    }
     let waitingQueue = [];
     let activeCount = 0;
     const __fun = function (fn) {
         __fun.run(fn);
     };
     const __batchNext = function () {
-        if (opt.type == 'batch' && activeCount < opt.batch && waitingQueue.length > 0) {
+        if (opt.type == 'batch' && activeCount < opt.batch) {
             const task = waitingQueue.shift();
             if (task) {
                 activeCount++;
@@ -50,8 +52,15 @@ const Mcall = function (opt) {
                     activeCount--;
                     __batchNext();
                 });
+                __batchNext();
             }
-            __batchNext();
+            else {
+                if (!activeCount) {
+                    execEvtEnd.forEach(cb => {
+                        cb();
+                    });
+                }
+            }
         }
     };
     if ('list' in opt && opt.list instanceof Array) {
@@ -68,8 +77,6 @@ const Mcall = function (opt) {
         execEvtRun = [];
         waitingQueue = [];
         clearTimeout(iTimeout);
-        clearInterval(iInterval);
-        __fun = null;
     };
     __fun.exec = function () {
         if (iTimeout) {
@@ -126,10 +133,19 @@ const Mcall = function (opt) {
         }
         else if (opt.type == 'gap') {
             opt.gap = opt.gap || 200;
-            if (!iInterval) {
-                iInterval = setInterval(__fun.exec, opt.gap);
-            }
             execFun = fn;
+            if (!iTimeout) {
+                __fun.exec();
+                iTimeout = setTimeout(() => {
+                    iTimeout = null;
+                }, opt.gap);
+            }
+            else {
+                iTimeout = setTimeout(() => {
+                    iTimeout = null;
+                    __fun.exec();
+                }, opt.gap);
+            }
         }
         else if (opt.type == 'wait') {
             execFun = fn;
@@ -154,4 +170,8 @@ const Mcall = function (opt) {
     };
     return __fun;
 };
-exports.default = Mcall;
+exports.default=Mcall;
+if (module.exports && module.exports.default) {
+  const mod = module.exports;
+  module.exports = Object.assign(mod.default, mod);
+}

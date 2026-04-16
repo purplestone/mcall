@@ -30,6 +30,7 @@ type McallOpt = {
     list?: Function[];
     onExec?: Function;
     onRun?: Function;
+    onEnd?: Function;
 } | {
     type: 'gap';
     gap?: number;
