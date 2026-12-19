@@ -8,12 +8,6 @@
   "scripts": {
     "test": "tsx ./test/run.ts"
   },
-  "files": [
-    "mcall.js",
-    "mcall.d.ts",
-    "README.md",
-    "readme-zh.md"
-  ],
   "keywords": [
     "debounce",
     "throttle",
@@ -27,7 +21,7 @@
   "homepage": "https://github.com/purplestone/mcall",
   "repository": {
     "type": "git",
-    "url": "https://github.com/purplestone/mcall.git"
+    "url": "git+https://github.com/purplestone/mcall.git"
   },
   "license": "MIT",
   "type": "commonjs",
