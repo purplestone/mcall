@@ -253,7 +253,7 @@ test('T-chain-returns', '链式调用：变更类方法返回实例本身，可�
     assert.strictEqual(task instanceof Mcall, true);
 });
 
-test('T-exec-invalid', '非法 exec 返回值：注册 error 监听时派发 error 事件、不再 console.error', async () => {
+test('T-exec-invalid', '非法 exec 返回值：onError 捕获、未监听时经 console.error，两条通道均包含非法入参', async () => {
     let onErrorCalls = 0;
     const task = new Mcall({ delay: 40, maxWait: 0, onError: () => { onErrorCalls += 1; } });
     const out: number[] = [];
@@ -285,6 +285,25 @@ test('T-exec-invalid', '非法 exec 返回值：注册 error 监听时派发 err
     assert.strictEqual(errorEvents.length, 1, 'error 事件应收到一次内部诊断');
     assert.match(String(errorEvents[0]), /4/);
     assert.strictEqual(onErrorCalls, 1, 'onError 构造回调也应收到该内部诊断（与 task.on(error) 同通道）');
+
+    // 第二条通道：未注册 error 监听时，同一内部诊断经 console.error 上报，消息同样包含非法返回值
+    const consoleErrors2: string[] = [];
+    const origError2 = console.error;
+    console.error = (...args: any[]) => { consoleErrors2.push(args.map((a) => String(a)).join(' ')); };
+    try {
+        const task2 = new Mcall({ delay: 40, maxWait: 0 });
+        const out2: number[] = [];
+        task2.on('exec', () => 4); // pending 只有 2 条时序号 4 越界
+        task2(() => out2.push(1));
+        task2(() => out2.push(2));
+        task2.exec({ type: 'end' });
+        await Promise.resolve(); // 内部诊断经微任务异步上报
+        assert.deepStrictEqual(out2, [2], '未注册 error 监听时仍按默认路径继续结算');
+        assert.strictEqual(consoleErrors2.length, 1, '未注册 error 监听时应经 console.error 上报一次');
+        assert.match(consoleErrors2[0], /4/, 'console.error 上报消息也应包含非法返回值');
+    } finally {
+        console.error = origError2;
+    }
 });
 
 test('T-callback-error', '事件回调抛错：注册 error 监听时派发 error 事件、不再 console.error', async () => {

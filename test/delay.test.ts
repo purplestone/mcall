@@ -39,8 +39,8 @@ test('T-jsmzl7', 'maxWait 兜底先于 trailing 触发', async () => {
     await sleep(40); 
     // console.timeEnd('jsmzl7-0');
     // console.timeEnd('jsmzl7');
-    task(mk(out, 4)); // t=200，仍在硬截止内
-    await sleep(90);                  // t=290：兜底已于 220 触发
+    task(mk(out, 4)); // t≈160，仍在硬截止内
+    await sleep(90);                  // t≈250：兜底已于 220 触发
     assert.deepStrictEqual(out, [4]);
 });
 
